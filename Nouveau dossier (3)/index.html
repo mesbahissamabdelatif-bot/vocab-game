@@ -1,0 +1,409 @@
+# Enhanced Vocabulary Scavenger Hunt Game
+
+Save the following as an `.html` file and place your images in the same folder.
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vocabulary Scavenger Hunt</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 20px;
+    background: linear-gradient(135deg, #1e272e, #2f3640);
+    font-family: 'Segoe UI', sans-serif;
+    color: white;
+    text-align: center;
+}
+
+h1 {
+    margin-top: 0;
+    font-size: 42px;
+}
+
+#top-bar {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 15px;
+    font-size: 20px;
+}
+
+.info-box {
+    background: rgba(255,255,255,0.08);
+    padding: 12px 20px;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.15);
+}
+
+#target-word {
+    color: #00d8d6;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+#game-container {
+    position: relative;
+    display: inline-block;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 6px solid #485460;
+    box-shadow: 0 20px 45px rgba(0,0,0,0.5);
+    max-width: 95vw;
+}
+
+#scene-image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+.hitbox {
+    position: absolute;
+    border-radius: 50%;
+    cursor: default;
+    transition: 0.2s;
+    background: transparent;
+}
+
+.hitbox:hover {
+    background: transparent;
+}
+.correct-found {
+    border: 4px solid #05c46b;
+    background: rgba(5, 196, 107, 0.35);
+    pointer-events: none;
+}
+
+.wrong-click {
+    animation: shake 0.3s;
+}
+
+@keyframes shake {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    50% { transform: translateX(5px); }
+    75% { transform: translateX(-5px); }
+    100% { transform: translateX(0); }
+}
+
+#feedback {
+    margin-top: 18px;
+    font-size: 26px;
+    min-height: 40px;
+    font-weight: bold;
+}
+
+.correct {
+    color: #05c46b;
+}
+
+.wrong {
+    color: #ff5e57;
+}
+
+#controls {
+    margin-top: 20px;
+}
+
+button {
+    padding: 14px 30px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 18px;
+    font-weight: bold;
+    background: #3c40c6;
+    color: white;
+    transition: 0.2s;
+    margin: 5px;
+}
+
+button:hover {
+    transform: scale(1.05);
+    background: #575fcf;
+}
+
+#completion-screen {
+    display: none;
+    margin-top: 30px;
+    padding: 30px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 20px;
+}
+
+#completion-screen h2 {
+    font-size: 42px;
+    color: #05c46b;
+}
+
+@media (max-width: 768px) {
+    h1 {
+        font-size: 30px;
+    }
+
+    #top-bar {
+        font-size: 16px;
+    }
+
+    #feedback {
+        font-size: 20px;
+    }
+}
+</style>
+</head>
+<body>
+
+<h1>Vocabulary Scavenger Hunt</h1>
+
+<div id="top-bar">
+    <div class="info-box">Room: <span id="room-name"></span></div>
+    <div class="info-box">Find: <span id="target-word"></span></div>
+    <div class="info-box">Score: <span id="score">0</span></div>
+    <div class="info-box">Time: <span id="timer">0</span>s</div>
+    <div class="info-box">Progress: <span id="progress"></span></div>
+</div>
+
+<div id="game-container">
+    <img id="scene-image" src="">
+</div>
+
+<div id="feedback"></div>
+
+<div id="controls">
+    <button onclick="speakWord()">🔊 Hear Word</button>
+    <button onclick="showHint()">💡 Hint</button>
+    <button onclick="restartGame()">🔄 Restart</button>
+</div>
+
+<div id="completion-screen">
+    <h2>Excellent Work!</h2>
+    <p>You completed all rooms.</p>
+    <p>Final Score: <span id="final-score"></span></p>
+    <button onclick="restartGame()">Play Again</button>
+</div>
+
+<script>
+const gameData = [
+{
+    roomName: "The Busy Kitchen",
+    image: "image_0.png",
+    vocab: [
+        { word: "Kettle", top: "43%", left: "24.5%", width: "60px", height: "60px" },
+        { word: "Frying Pan", top: "18.5%", left: "58%", width: "60px", height: "100px" },
+        { word: "Rolling Pin", top: "80%", left: "22%", width: "150px", height: "35px" },
+        { word: "Bread", top: "79.5%", left: "45.5%", width: "100px", height: "75px" },
+        { word: "Whisk", top: "64.5%", left: "14%", width: "40px", height: "80px" },
+        { word: "Plant", top: "35.5%", left: "88.5%", width: "60px", height: "70px" },
+        { word: "Jar of Beans", top: "18.5%", left: "6.5%", width: "60px", height: "65px" },
+        { word: "Spatula", top: "65%", left: "11%", width: "35px", height: "80px" },
+        { word: "Measuring Cup", top: "85.5%", left: "33%", width: "72px", height: "75px" },
+        { word: "Book", top: "73%", left: "86.5%", width: "180px", height: "110px" }
+    ]
+},
+{
+    roomName: "The Chaotic Office",
+    image: "office_scene.png",
+    vocab: [
+        { word: "Red Stapler", top: "71%", left: "7.5%", width: "90px", height: "50px" },
+        { word: "Rubber Duck", top: "33%", left: "35.5%", width: "40px", height: "40px" },
+        { word: "Washi Tape", top: "67%", left: "24.5%", width: "70px", height: "70px" },
+        { word: "Hourglass", top: "56%", left: "40.5%", width: "35px", height: "80px" },
+        { word: "Best Boss Mug", top: "59%", left: "62.5%", width: "60px", height: "65px" },
+        { word: "Purple Succulent", top: "27%", left: "85.5%", width: "80px", height: "100px" },
+        { word: "Striped Sock", top: "76%", left: "53%", width: "60px", height: "90px" },
+        { word: "Magnifying Glass", top: "74%", left: "83.5%", width: "60px", height: "45px" },
+        { word: "Feather Quill", top: "55%", left: "92%", width: "40px", height: "120px" },
+        { word: "ON AIR Sign", top: "20%", left: "69%", width: "60px", height: "35px" }
+    ]
+}
+];
+
+let currentRoom = 0;
+let currentIndex = 0;
+let score = 0;
+let timer = 0;
+let timerInterval;
+
+const roomName = document.getElementById('room-name');
+const targetWord = document.getElementById('target-word');
+const scoreText = document.getElementById('score');
+const timerText = document.getElementById('timer');
+const progressText = document.getElementById('progress');
+const feedback = document.getElementById('feedback');
+const gameContainer = document.getElementById('game-container');
+const sceneImage = document.getElementById('scene-image');
+const completionScreen = document.getElementById('completion-screen');
+const finalScore = document.getElementById('final-score');
+
+function startTimer() {
+    clearInterval(timerInterval);
+    timer = 0;
+
+    timerInterval = setInterval(() => {
+        timer++;
+        timerText.innerText = timer;
+    }, 1000);
+}
+
+function loadRoom() {
+    const room = gameData[currentRoom];
+
+    roomName.innerText = room.roomName;
+    sceneImage.src = room.image;
+
+    document.querySelectorAll('.hitbox').forEach(el => el.remove());
+
+    room.vocab.forEach((item, index) => {
+        const hitbox = document.createElement('div');
+        hitbox.classList.add('hitbox');
+
+        hitbox.style.top = item.top;
+        hitbox.style.left = item.left;
+        hitbox.style.width = item.width;
+        hitbox.style.height = item.height;
+
+        hitbox.dataset.word = item.word;
+        hitbox.dataset.index = index;
+
+        hitbox.addEventListener('click', () => handleClick(hitbox, index));
+
+        gameContainer.appendChild(hitbox);
+    });
+
+    currentIndex = 0;
+    updateTarget();
+    startTimer();
+}
+
+function updateTarget() {
+    const room = gameData[currentRoom];
+
+    if (currentIndex >= room.vocab.length) {
+        nextRoom();
+        return;
+    }
+
+    targetWord.innerText = room.vocab[currentIndex].word;
+    progressText.innerText = `${currentIndex + 1}/${room.vocab.length}`;
+
+    speakWord();
+}
+
+function handleClick(hitbox, clickedIndex) {
+    const room = gameData[currentRoom];
+    const correctItem = room.vocab[currentIndex];
+    const clickedWord = room.vocab[clickedIndex].word;
+
+    if (clickedWord === correctItem.word) {
+        score += 10;
+        scoreText.innerText = score;
+
+        feedback.innerHTML = `✅ Correct! That is the <span class="correct">${clickedWord}</span>`;
+
+        hitbox.classList.add('correct-found');
+        hitbox.style.pointerEvents = 'none';
+
+        currentIndex++;
+
+        setTimeout(() => {
+            feedback.innerHTML = '';
+            updateTarget();
+        }, 1200);
+
+    } else {
+        score = Math.max(0, score - 2);
+        scoreText.innerText = score;
+
+        feedback.innerHTML = `❌ That's <span class="wrong">${clickedWord}</span>, not ${correctItem.word}`;
+
+        hitbox.classList.add('wrong-click');
+
+        setTimeout(() => {
+            hitbox.classList.remove('wrong-click');
+        }, 300);
+    }
+}
+
+function nextRoom() {
+    clearInterval(timerInterval);
+
+    currentRoom++;
+
+    if (currentRoom >= gameData.length) {
+        finishGame();
+        return;
+    }
+
+    feedback.innerHTML = '🎉 Room completed! Loading next room...';
+
+    setTimeout(() => {
+        feedback.innerHTML = '';
+        loadRoom();
+    }, 2000);
+}
+
+function finishGame() {
+    document.getElementById('game-container').style.display = 'none';
+    document.getElementById('controls').style.display = 'none';
+    document.getElementById('top-bar').style.display = 'none';
+    document.getElementById('feedback').style.display = 'none';
+
+    completionScreen.style.display = 'block';
+    finalScore.innerText = score;
+}
+
+function speakWord() {
+    const room = gameData[currentRoom];
+
+    if (currentIndex >= room.vocab.length) return;
+
+    const word = room.vocab[currentIndex].word;
+
+    const utterance = new SpeechSynthesisUtterance(word);
+    utterance.rate = 0.9;
+    utterance.pitch = 1;
+
+    speechSynthesis.speak(utterance);
+}
+
+function showHint() {
+    const room = gameData[currentRoom];
+    const item = room.vocab[currentIndex];
+
+    const hitboxes = document.querySelectorAll('.hitbox');
+
+    hitboxes.forEach(hitbox => {
+        if (hitbox.dataset.word === item.word) {
+            hitbox.style.background = 'rgba(255, 255, 0, 0.45)';
+            hitbox.style.border = '4px solid yellow';
+
+            setTimeout(() => {
+                if (!hitbox.classList.contains('correct-found')) {
+                    hitbox.style.background = 'rgba(255,255,255,0.01)';
+                    hitbox.style.border = 'none';
+                }
+            }, 2000);
+        }
+    });
+}
+
+function restartGame() {
+    location.reload();
+}
+
+loadRoom();
+</script>
+
+</body>
+</html>
+```
